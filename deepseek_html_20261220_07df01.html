@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конструктор и проведение видео-скрининга</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           ПЕРЕМЕННЫЕ
+           ============================================================ */
+        :root {
+            --bg: #f4f7fc;
+            --card: #ffffff;
+            --text: #1a202c;
+            --text-muted: #718096;
+            --border: #e2e8f0;
+            --border-soft: #edf2f7;
+
+            --purple: #805ad5;
+            --purple-dark: #6b46c1;
+            --green: #48bb78;
+            --green-dark: #38a169;
+            --blue: #4299e1;
+            --blue-dark: #3182ce;
+            --red: #f56565;
+            --red-dark: #e53e3e;
+            --teal: #16a085;
+
+            --grad-purple: linear-gradient(135deg, #805ad5 0%, #6b46c1 100%);
+            --grad-green: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            --grad-blue: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+            --grad-red: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+            --grad-teal: linear-gradient(135deg, #16a085 0%, #0e8074 100%);
+
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 12px 40px rgba(15, 23, 42, 0.12);
+
+            --radius: 16px;
+            --radius-sm: 12px;
+            --radius-xs: 8px;
+        }
+
+        /* ============================================================
+           БАЗА
+           ============================================================ */
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: var(--text);
+            margin: 0;
+            padding: 32px 24px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            background:
+                radial-gradient(circle at 15% 0%, rgba(128, 90, 213, 0.10), transparent 45%),
+                radial-gradient(circle at 85% 100%, rgba(66, 153, 225, 0.10), transparent 45%),
+                var(--bg);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ============================================================
+           ЭКРАНЫ
+           ============================================================ */
+        .screen {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            padding: 48px 40px;
+            border: 1px solid var(--border-soft);
+            display: none;
+        }
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.35s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ============================================================
+           ТИПОГРАФИКА
+           ============================================================ */
+        h1, h2, h3 {
+            color: var(--text);
+            margin-top: 0;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+        h1 { font-size: 2.2em; line-height: 1.2; margin-bottom: 14px; text-align: center; }
+        h2 { font-size: 1.7em; line-height: 1.25; margin-bottom: 12px; text-align: center; }
+        h3 { font-size: 1.1em; font-weight: 600; margin-bottom: 16px; }
+
+        p { line-height: 1.55; }
+
+        /* ============================================================
+           КНОПКИ
+           ============================================================ */
+        button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 28px;
+            font-family: inherit;
+            font-size: 1em;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            color: #fff;
+            background: var(--grad-blue);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+            filter: brightness(1.05);
+        }
+        button:active:not(:disabled) { transform: translateY(0); }
+        button:disabled {
+            background: #cbd5e0 !important;
+            color: #fff;
+            cursor: not-allowed;
+            opacity: 0.65;
+            box-shadow: none;
+            transform: none;
+        }
+        button:focus-visible {
+            outline: 3px solid rgba(66, 153, 225, 0.45);
+            outline-offset: 2px;
+        }
+
+        #agreeAndSetupBtn { background: var(--grad-purple); padding: 18px 44px; font-size: 1.05em; }
+        #finalizeSetupBtn { background: var(--grad-purple); }
+        #startBtn          { background: var(--grad-green); }
+        #addQuestionBtn    { background: var(--grad-blue); }
+        #checkDeviceBtn    { background: var(--grad-blue); }
+        #restartBtn        { background: var(--grad-blue); }
+        #saveBtn           { background: var(--grad-teal); }
+        #recordBtn         { background: var(--grad-green); }
+        #recordBtn.recording {
+            background: var(--grad-red);
+            animation: pulse 1.6s infinite;
+        }
+        @keyframes pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(245, 101, 101, 0.7); }
+            70%  { box-shadow: 0 0 0 12px rgba(245, 101, 101, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 101, 101, 0); }
+        }
+
+        /* ============================================================
+           ЭКРАН ИНСТРУКЦИИ
+           ============================================================ */
+        .instructions-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        .hero-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            background: linear-gradient(135deg, #e9d8fd 0%, #d6bcfa 100%);
+            color: #553c9a;
+            border-radius: 999px;
+            font-size: 0.82em;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+        .hero-subtitle {
+            font-size: 1.1em;
+            color: var(--text-muted);
+            margin: 0 0 8px;
+            line-height: 1.5;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 36px 0 24px;
+            text-align: left;
+        }
+        .step-card {
+            background: #fafbfe;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius);
+            padding: 22px 20px;
+            transition: all 0.2s ease;
+        }
+        .step-card:hover {
+            border-color: var(--purple);
+            box-shadow: 0 8px 24px rgba(128, 90, 213, 0.12);
+            transform: translateY(-2px);
+        }
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--grad-purple);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.05em;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 10px rgba(128, 90, 213, 0.25);
+        }
+        .step-card h3 {
+            margin: 0 0 6px 0;
+            font-size: 1.02em;
+            text-align: left;
+        }
+        .step-card p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.92em;
+            line-height: 1.5;
+        }
+
+        .requirements {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: #ebf8ff;
+            border: 1px solid #bee3f8;
+            border-radius: var(--radius-sm);
+            color: #2c5282;
+            font-size: 0.92em;
+            margin: 8px 0 32px;
+        }
+        .requirements strong { font-weight: 700; }
+
+        /* ============================================================
+           ЭКРАН ПРОВЕРКИ УСТРОЙСТВ
+           ============================================================ */
+        .uploaded-video {
+            margin: 24px auto 28px;
+            max-width: 720px;
+        }
+        .uploaded-video video {
+            width: 100%;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            display: block;
+        }
+
+        .rules-list {
+            display: grid;
+            gap: 10px;
+            max-width: 640px;
+            margin: 0 auto 28px;
+            text-align: left;
+        }
+        .rule-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            background: #fafbfe;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-sm);
+            font-size: 0.95em;
+        }
+        .rule-icon {
+            flex: 0 0 auto;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--grad-blue);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9em;
+        }
+
+        .device-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        #deviceCheckStatus {
+            font-weight: 500;
+            min-height: 24px;
+            margin: 0;
+            font-size: 0.95em;
+        }
+        .status-success { color: var(--green-dark); }
+        .status-error   { color: var(--red-dark); }
+
+        /* ============================================================
+           КОНСТРУКТОР
+           ============================================================ */
+        .constructor-layout {
+            display: flex;
+            gap: 32px;
+        }
+        .constructor-form, .constructor-preview { flex: 1; min-width: 0; }
+
+        .constructor-form h3 {
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 28px;
+        }
+        .constructor-form h3:first-child { margin-top: 0; }
+
+        .form-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+        .form-group label {
+            font-weight: 500;
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="number"] {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: var(--radius-xs);
+            border: 1px solid var(--border);
+            background: #fff;
+            font-family: inherit;
+            font-size: 1em;
+            color: var(--text);
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .form-group input[type="text"]::placeholder { color: #a0aec0; }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 4px rgba(66, 153, 225, 0.12);
+        }
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px dashed var(--border);
+            border-radius: var(--radius-xs);
+            background: #fafbfe;
+            font-size: 0.92em;
+            cursor: pointer;
+        }
+        .radio-group {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .radio-group label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 0.95em;
+            color: var(--text);
+            margin-bottom: 0;
+        }
+
+        #questionListConstructor {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .constructor-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: #fafbfe;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+            border: 1px solid var(--border-soft);
+            font-size: 0.95em;
+        }
+        .constructor-item .correct-answer {
+            font-size: 0.88em;
+            color: var(--purple-dark);
+            font-weight: 500;
+            margin-left: 6px;
+            font-style: normal;
+        }
+        .remove-question-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: none;
+            flex: 0 0 auto;
+        }
+        .remove-question-btn:hover {
+            background: #fee;
+            color: var(--red-dark);
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* ============================================================
+           ИНТЕРВЬЮ
+           ============================================================ */
+        .main-layout {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+        }
+        .center-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+        .right-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #111;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+        }
+        #videoPreview {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        .card {
+            background: #fafbfe;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            transition: box-shadow 0.2s ease;
+        }
+        .card h3 {
+            font-size: 0.78em;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-align: left;
+        }
+        #question {
+            font-size: 1.05em;
+            font-weight: 500;
+            line-height: 1.45;
+            margin: 0 0 14px;
+            color: var(--text);
+        }
+        #recognitionResult {
+            font-size: 1em;
+            color: var(--text);
+            min-height: 26px;
+            margin: 0;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        .results-container {
+            background: #fff;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            min-height: 180px;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+        #resultsList {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .result-item {
+            background: #fafbfe;
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-soft);
+            font-size: 0.92em;
+        }
+        .result-item p { margin: 4px 0; line-height: 1.45; }
+        .evaluation-correct   { color: var(--green-dark); font-weight: 600; }
+        .evaluation-incorrect { color: var(--red-dark);  font-weight: 600; }
+
+        #status {
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.88em;
+            color: var(--text-muted);
+            margin: 0;
+            min-height: 20px;
+        }
+
+        /* ============================================================
+           РЕЗУЛЬТАТЫ
+           ============================================================ */
+        .results-actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        /* ============================================================
+           ИСТОРИЯ
+           ============================================================ */
+        #historySection {
+            width: 100%;
+            max-width: 1100px;
+            margin-top: 28px;
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-soft);
+            padding: 28px 32px;
+        }
+        #historySection h2 {
+            font-size: 1.3em;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95em;
+        }
+        .history-table th,
+        .history-table td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-soft);
+        }
+        .history-table th {
+            background: #fafbfe;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.82em;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .history-table tr:last-child td { border-bottom: none; }
+
+        /* ============================================================
+           АДАПТИВ
+           ============================================================ */
+        @media (max-width: 768px) {
+            body { padding: 16px; }
+            .screen { padding: 28px 20px; }
+            h1 { font-size: 1.7em; }
+            h2 { font-size: 1.35em; }
+            .constructor-layout,
+            .main-layout { flex-direction: column; }
+            .steps-grid { grid-template-columns: 1fr; }
+            #historySection { padding: 20px 16px; }
+            #agreeAndSetupBtn { padding: 16px 28px; font-size: 1em; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+         ЭКРАН 1: ИНСТРУКЦИЯ
+         ============================================================ -->
+    <div id="instructionsScreen" class="screen active">
+        <div class="instructions-wrapper">
+            <div class="hero-badge">Видео-скрининг</div>
+            <h1>Создайте тест и оцените ответы голосом</h1>
+            <p class="hero-subtitle">Конструктор устных опросов с распознаванием речи и записью ответа</p>
+
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h3>Создайте тест</h3>
+                    <p>Добавьте вопросы и укажите ключевые слова. Несколько вариантов ответа разделяйте символом «|»</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h3>Проверьте оборудование</h3>
+                    <p>Разрешите доступ к камере и микрофону, убедитесь, что вас хорошо слышно</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h3>Пройдите тест</h3>
+                    <p>Нажимайте «Начать ответ», произносите ответ и завершайте кнопкой «Закончить ответ»</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <h3>Получите результат</h3>
+                    <p>Система проверит ответы по ключевым словам и сохранит запись при необходимости</p>
+                </div>
+            </div>
+
+            <div class="requirements">
+                <span>⚙️</span>
+                <span>Для стабильной работы используйте <strong>Google Chrome</strong> на компьютере. Убедитесь, что у вас есть камера и микрофон.</span>
+            </div>
+
+            <button id="agreeAndSetupBtn">Начать создание теста</button>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ЭКРАН 2: КОНСТРУКТОР
+         ============================================================ -->
+    <div id="constructorScreen" class="screen">
+        <h1>Конструктор теста</h1>
+        <div class="constructor-layout">
+            <div class="constructor-form">
+                <h3>1. Добавьте вопрос</h3>
+                <div class="form-group">
+                    <label for="questionInput">Текст вопроса</label>
+                    <input type="text" id="questionInput" placeholder="Например: Какой у вас опыт работы с JavaScript?">
+                </div>
+                <div class="form-group">
+                    <label for="correctAnswerInput">Ожидаемые ответы (через «|»)</label>
+                    <input type="text" id="correctAnswerInput" placeholder="Например: 5 лет | пять лет | 5">
+                </div>
+                <button id="addQuestionBtn">Добавить вопрос</button>
+
+                <h3>2. Настройте критерии</h3>
+                <div class="form-group">
+                    <label for="thresholdInput">Сколько правильных ответов нужно для прохождения</label>
+                    <input type="number" id="thresholdInput" value="1" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Когда сохранять запись</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="saveCondition" value="successful" checked> Только успешные</label>
+                        <label><input type="radio" name="saveCondition" value="all"> Всегда</label>
+                    </div>
+                </div>
+
+                <h3>3. Загрузите видео (необязательно)</h3>
+                <div class="form-group">
+                    <label for="introVideoInput">Видео для показа во время теста</label>
+                    <input type="file" id="introVideoInput" accept="video/*">
+                </div>
+
+                <button id="finalizeSetupBtn">Создать тест</button>
+            </div>
+            <div class="constructor-preview">
+                <h3 style="text-align:left;">Список вопросов</h3>
+                <div class="results-container" style="max-height:520px;">
+                    <ul id="questionListConstructor"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ЭКРАН 3: ПРОВЕРКА УСТРОЙСТВ
+         ============================================================ -->
+    <div id="startInterviewScreen" class="screen">
+        <div class="instructions-wrapper">
+            <h2>Всё готово к тесту</h2>
+            <p class="hero-subtitle">Проверьте оборудование и ознакомьтесь с правилами</p>
+
+            <div id="uploadedVideoContainer" class="uploaded-video" style="display:none;">
+                <video id="uploadedVideo" controls></video>
+            </div>
+
+            <div class="rules-list">
+                <div class="rule-item">
+                    <span class="rule-icon">1</span>
+                    <span>Проверьте камеру и микрофон — нажмите кнопку ниже</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">2</span>
+                    <span>Нажмите «Начать тест»</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">3</span>
+                    <span>Для каждого вопроса: «Начать ответ» → произнесите ответ → «Закончить ответ»</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">4</span>
+                    <span>Дождитесь оценки и перехода к следующему вопросу</span>
+                </div>
+            </div>
+
+            <div class="device-actions">
+                <button id="checkDeviceBtn">Проверить камеру и микрофон</button>
+                <p id="deviceCheckStatus"></p>
+                <button id="startBtn" style="display:none;">Начать тест</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ЭКРАН 4: ИНТЕРВЬЮ
+         ============================================================ -->
+    <div id="interviewScreen" class="screen">
+        <div class="main-layout">
+            <div class="center-column">
+                <div class="video-container">
+                    <video id="videoPreview" muted autoplay playsinline></video>
+                </div>
+            </div>
+            <div class="right-column">
+                <div class="card">
+                    <h3>Текущий вопрос</h3>
+                    <p id="question"></p>
+                    <button id="recordBtn" disabled>Начать ответ</button>
+                </div>
+
+                <div class="card">
+                    <h3>Распознанный ответ</h3>
+                    <p id="recognitionResult"></p>
+                </div>
+
+                <div class="results-container">
+                    <h3 style="font-size:0.78em; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); font-weight:600; margin:0 0 10px; text-align:left;">Результаты</h3>
+                    <ul id="resultsList"></ul>
+                </div>
+
+                <p id="status"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ЭКРАН 5: РЕЗУЛЬТАТЫ
+         ============================================================ -->
+    <div id="resultsScreen" class="screen">
+        <div class="instructions-wrapper">
+            <h2 id="resultTitle"></h2>
+            <p id="resultText" class="hero-subtitle" style="font-size:1.15em; margin-bottom:32px;"></p>
+            <div class="results-actions">
+                <button id="saveBtn" style="display:none;">Сохранить запись</button>
+                <button id="restartBtn">Создать новый тест</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ИСТОРИЯ (вне экранов)
+         ============================================================ -->
+    <div id="historySection" style="display:none;">
+        <h2>История прохождений</h2>
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Дата и время</th>
+                    <th>Результат</th>
+                    <th>Счёт</th>
+                </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // ============================================================
+        // ГЛОБАЛЬНОЕ СОСТОЯНИЕ
+        // ============================================================
+        const screens = document.querySelectorAll('.screen');
+        let testQuestions = [];
+        let passingThreshold = 1;
+        let saveCondition = 'successful';
+        let interviewHistory = [];
+        let finalVideoBlob = null;
+        let uploadedIntroVideoURL = null;
+
+        let globalStream = null;
+
+        let currentQuestionIndex = -1;
+        let isListening = false;
+        let userStopped = false;
+        let lastFinalTranscript = '';
+        let mediaRecorder = null;
+        let videoChunks = [];
+        let correctAnswersCount = 0;
+
+        // ============================================================
+        // DOM-ЭЛЕМЕНТЫ
+        // ============================================================
+        const agreeAndSetupBtn = document.getElementById('agreeAndSetupBtn');
+        const questionInput = document.getElementById('questionInput');
+        const correctAnswerInput = document.getElementById('correctAnswerInput');
+        const addQuestionBtn = document.getElementById('addQuestionBtn');
+        const questionListConstructor = document.getElementById('questionListConstructor');
+        const thresholdInput = document.getElementById('thresholdInput');
+        const finalizeSetupBtn = document.getElementById('finalizeSetupBtn');
+        const introVideoInput = document.getElementById('introVideoInput');
+        const checkDeviceBtn = document.getElementById('checkDeviceBtn');
+        const deviceCheckStatus = document.getElementById('deviceCheckStatus');
+        const uploadedVideoContainer = document.getElementById('uploadedVideoContainer');
+        const uploadedVideo = document.getElementById('uploadedVideo');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const recordBtn = document.getElementById('recordBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const questionEl = document.getElementById('question');
+        const statusEl = document.getElementById('status');
+        const resultsList = document.getElementById('resultsList');
+        const videoPreview = document.getElementById('videoPreview');
+        const resultTitleEl = document.getElementById('resultTitle');
+        const resultTextEl = document.getElementById('resultText');
+        const historyTableBody = document.getElementById('historyTableBody');
+        const historySection = document.getElementById('historySection');
+        const recognitionResultEl = document.getElementById('recognitionResult');
+
+        // ============================================================
+        // УТИЛИТЫ: МЕДИА
+        // ============================================================
+        async function getMediaStream() {
+            if (globalStream) return globalStream;
+            try {
+                globalStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                return globalStream;
+            } catch (err) {
+                globalStream = null;
+                throw err;
+            }
+        }
+
+        function stopStream() {
+            if (globalStream) {
+                try { globalStream.getTracks().forEach(t => t.stop()); }
+                catch (e) { console.warn('stopStream:', e); }
+                globalStream = null;
+            }
+            if (videoPreview) videoPreview.srcObject = null;
+        }
+
+        function getSupportedMime() {
+            const candidates = [
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm',
+                'video/mp4'
+            ];
+            for (const m of candidates) {
+                if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+            }
+            return '';
+        }
+
+        // ============================================================
+        // УТИЛИТЫ: ОЦЕНКА ОТВЕТА
+        // ============================================================
+        function normalize(s) {
+            return String(s).toLowerCase()
+                .replace(/ё/g, 'е')
+                .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function levenshtein(a, b) {
+            if (a === b) return 0;
+            if (!a.length) return b.length;
+            if (!b.length) return a.length;
+            const dp = Array.from({ length: b.length + 1 }, () => new Array(a.length + 1).fill(0));
+            for (let i = 0; i <= b.length; i++) dp[i][0] = i;
+            for (let j = 0; j <= a.length; j++) dp[0][j] = j;
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    dp[i][j] = b[i - 1] === a[j - 1]
+                        ? dp[i - 1][j - 1]
+                        : Math.min(dp[i - 1][j - 1] + 1, dp[i][j - 1] + 1, dp[i - 1][j] + 1);
+                }
+            }
+            return dp[b.length][a.length];
+        }
+
+        function evaluateAnswer(transcript, question) {
+            const spoken = normalize(transcript);
+            const variants = String(question.correctAnswer)
+                .split('|')
+                .map(v => normalize(v))
+                .filter(Boolean);
+
+            for (const v of variants) {
+                if (spoken.includes(v)) {
+                    return { ok: true, text: "Оценка: 'Правильно' (ключевая фраза найдена)" };
+                }
+            }
+            const spokenWords = spoken.split(' ').filter(Boolean);
+            for (const v of variants) {
+                for (const w of spokenWords) {
+                    const maxLen = Math.max(w.length, v.length);
+                    if (maxLen === 0) continue;
+                    const sim = 1 - levenshtein(w, v) / maxLen;
+                    if (sim >= 0.8) {
+                        return { ok: true, text: "Оценка: 'Правильно' (похоже на ключевое слово)" };
+                    }
+                }
+            }
+            return { ok: false, text: "Оценка: 'Неправильно' (фраза не найдена)" };
+        }
+
+        // ============================================================
+        // РАСПОЗНАВАНИЕ РЕЧИ
+        // ============================================================
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ru-RU';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                isListening = true;
+                recordBtn.classList.add('recording');
+                recordBtn.textContent = 'Закончить ответ';
+                statusEl.textContent = 'Говорите...';
+            };
+
+            recognition.onresult = (event) => {
+                let finalText = '';
+                let interimText = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const res = event.results[i];
+                    const alt = res[0];
+                    if (res.isFinal) finalText += alt.transcript;
+                    else interimText += alt.transcript;
+                }
+                if (finalText) lastFinalTranscript += finalText;
+                recognitionResultEl.textContent = lastFinalTranscript + interimText;
+            };
+
+            recognition.onerror = (event) => {
+                console.warn('Ошибка распознавания:', event.error);
+                if (event.error === 'aborted' || event.error === 'no-speech') return;
+                statusEl.textContent = 'Ошибка распознавания: ' + event.error;
+            };
+
+            recognition.onend = () => {
+                if (!userStopped && isListening) {
+                    try {
+                        recognition.start();
+                        return;
+                    } catch (e) {
+                        console.warn('Автоперезапуск не удался:', e);
+                    }
+                }
+
+                isListening = false;
+                userStopped = false;
+                recordBtn.classList.remove('recording');
+                recordBtn.textContent = 'Начать ответ';
+                statusEl.textContent = 'Ответ записан. Идет оценка...';
+
+                const transcript = lastFinalTranscript.trim();
+                lastFinalTranscript = '';
+                recordBtn.disabled = true;
+
+                if (transcript) {
+                    const evaluation = evaluateAnswer(transcript, testQuestions[currentQuestionIndex]);
+                    if (evaluation.ok) correctAnswersCount++;
+                    displayResult(transcript, evaluation);
+                } else {
+                    statusEl.textContent = 'Ответ не был распознан. Переход к следующему вопросу...';
+                    displayResult('(ответ не распознан)', {
+                        ok: false,
+                        text: "Оценка: 'Неправильно'"
+                    });
+                }
+
+                setTimeout(() => {
+                    if (currentQuestionIndex === testQuestions.length - 1) finishInterview();
+                    else displayNextQuestion();
+                }, 2000);
+            };
+        }
+
+        // ============================================================
+        // ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ
+        // ============================================================
+        function showScreen(screenId) {
+            screens.forEach(screen => screen.classList.toggle('active', screen.id === screenId));
+        }
+
+        // ============================================================
+        // КОНСТРУКТОР
+        // ============================================================
+        function renderConstructorList() {
+            questionListConstructor.innerHTML = '';
+            if (testQuestions.length === 0) {
+                const li = document.createElement('li');
+                li.style.textAlign = 'center';
+                li.style.color = 'var(--text-muted)';
+                li.style.padding = '20px 0';
+                li.textContent = 'Здесь появятся ваши вопросы...';
+                questionListConstructor.appendChild(li);
+                return;
+            }
+            testQuestions.forEach((q, index) => {
+                const li = document.createElement('li');
+                li.className = 'constructor-item';
+
+                const span = document.createElement('span');
+                span.textContent = `${index + 1}. ${q.text} `;
+                const em = document.createElement('em');
+                em.className = 'correct-answer';
+                em.textContent = `(Ключевой ответ: "${q.correctAnswer}")`;
+                span.appendChild(em);
+                li.appendChild(span);
+
+                const btn = document.createElement('button');
+                btn.className = 'remove-question-btn';
+                btn.dataset.index = index;
+                btn.title = 'Удалить вопрос';
+                btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17 6H22V8H20V21C20 21.5523 19.5523 22 19 22H5C4.44772 22 4 21.5523 4 21V8H2V6H7V3C7 2.44772 7.44772 2 8 2H16C16.5523 2 17 2.44772 17 3V6ZM18 8H6V20H18V8ZM9 11H11V17H9V11ZM13 11H15V17H13V11ZM9 4V6H15V4H9Z"></path></svg>';
+                li.appendChild(btn);
+
+                questionListConstructor.appendChild(li);
+            });
+        }
+
+        function removeQuestion(index) {
+            testQuestions.splice(index, 1);
+            renderConstructorList();
+        }
+
+        addQuestionBtn.addEventListener('click', () => {
+            const text = questionInput.value.trim();
+            const correctAnswer = correctAnswerInput.value.trim();
+            if (text && correctAnswer) {
+                testQuestions.push({ text, correctAnswer });
+                questionInput.value = '';
+                correctAnswerInput.value = '';
+                renderConstructorList();
+            } else {
+                alert('Пожалуйста, заполните и текст вопроса, и ожидаемый ответ.');
+            }
+        });
+
+        questionListConstructor.addEventListener('click', (e) => {
+            const button = e.target.closest('.remove-question-btn');
+            if (button) removeQuestion(parseInt(button.dataset.index, 10));
+        });
+
+        agreeAndSetupBtn.addEventListener('click', () => showScreen('constructorScreen'));
+
+        introVideoInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (uploadedIntroVideoURL) {
+                URL.revokeObjectURL(uploadedIntroVideoURL);
+                uploadedIntroVideoURL = null;
+            }
+            if (file) {
+                uploadedIntroVideoURL = URL.createObjectURL(file);
+            }
+        });
+
+        finalizeSetupBtn.addEventListener('click', () => {
+            const threshold = parseInt(thresholdInput.value, 10);
+            if (testQuestions.length === 0) {
+                alert('Пожалуйста, добавьте хотя бы один вопрос.');
+                return;
+            }
+            if (isNaN(threshold) || threshold < 1 || threshold > testQuestions.length) {
+                alert(`Пожалуйста, введите корректное число для прохождения (от 1 до ${testQuestions.length}).`);
+                return;
+            }
+            passingThreshold = threshold;
+            saveCondition = document.querySelector('input[name="saveCondition"]:checked').value;
+
+            checkDeviceBtn.style.display = 'inline-flex';
+            startBtn.style.display = 'none';
+            deviceCheckStatus.textContent = '';
+            deviceCheckStatus.className = '';
+
+            if (uploadedIntroVideoURL) {
+                uploadedVideo.src = uploadedIntroVideoURL;
+                uploadedVideoContainer.style.display = 'block';
+            } else {
+                uploadedVideoContainer.style.display = 'none';
+            }
+
+            showScreen('startInterviewScreen');
+        });
+
+        // ============================================================
+        // ПРОВЕРКА УСТРОЙСТВ
+        // ============================================================
+        async function checkDevices() {
+            deviceCheckStatus.textContent = 'Проверяем...';
+            deviceCheckStatus.className = '';
+
+            if (!recognition) {
+                deviceCheckStatus.textContent = 'Ошибка: Ваш браузер не поддерживает распознавание речи. Используйте Google Chrome.';
+                deviceCheckStatus.classList.add('status-error');
+                return;
+            }
+            try {
+                await getMediaStream();
+                deviceCheckStatus.textContent = '✓ Камера и микрофон готовы!';
+                deviceCheckStatus.classList.add('status-success');
+                checkDeviceBtn.style.display = 'none';
+                startBtn.style.display = 'inline-flex';
+            } catch (err) {
+                const msg = err && err.name === 'NotAllowedError'
+                    ? 'Доступ к камере/микрофону запрещён. Разрешите его в настройках браузера.'
+                    : err && err.name === 'NotFoundError'
+                        ? 'Камера или микрофон не найдены.'
+                        : 'Не удалось получить доступ к камере или микрофону.';
+                deviceCheckStatus.textContent = 'Ошибка: ' + msg;
+                deviceCheckStatus.classList.add('status-error');
+            }
+        }
+
+        checkDeviceBtn.addEventListener('click', checkDevices);
+
+        // ============================================================
+        // ИНТЕРВЬЮ
+        // ============================================================
+        function resetInterviewState() {
+            currentQuestionIndex = -1;
+            isListening = false;
+            userStopped = false;
+            lastFinalTranscript = '';
+            correctAnswersCount = 0;
+            finalVideoBlob = null;
+            videoChunks = [];
+            mediaRecorder = null;
+            resultsList.innerHTML = '';
+            recognitionResultEl.textContent = '';
+            questionEl.textContent = '';
+            statusEl.textContent = '';
+            recordBtn.disabled = true;
+            recordBtn.classList.remove('recording');
+            recordBtn.textContent = 'Начать ответ';
+            saveBtn.style.display = 'none';
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Сохранить запись';
+        }
+
+        async function initializeInterview() {
+            try {
+                const stream = await getMediaStream();
+                if (!stream) throw new Error('Нет медиа-потока');
+                videoPreview.srcObject = stream;
+
+                const mime = getSupportedMime();
+                mediaRecorder = mime
+                    ? new MediaRecorder(stream, { mimeType: mime })
+                    : new MediaRecorder(stream);
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data && event.data.size > 0) videoChunks.push(event.data);
+                };
+                return true;
+            } catch (err) {
+                alert('Ошибка: не удалось получить доступ к камере или микрофону.');
+                showScreen('startInterviewScreen');
+                return false;
+            }
+        }
+
+        function stopRecordingAndCamera() {
+            return new Promise(resolve => {
+                if (!mediaRecorder || mediaRecorder.state !== 'recording') {
+                    stopStream();
+                    resolve(null);
+                    return;
+                }
+                const mime = mediaRecorder.mimeType || 'video/webm';
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(videoChunks, { type: mime });
+                    stopStream();
+                    resolve(blob);
+                };
+                mediaRecorder.stop();
+            });
+        }
+
+        startBtn.addEventListener('click', async () => {
+            resetInterviewState();
+            const ready = await initializeInterview();
+            if (ready) {
+                showScreen('interviewScreen');
+                mediaRecorder.start();
+                displayNextQuestion();
+            }
+        });
+
+        recordBtn.addEventListener('click', () => {
+            if (!recognition) return;
+            if (isListening) {
+                userStopped = true;
+                recognition.stop();
+            } else {
+                lastFinalTranscript = '';
+                recognitionResultEl.textContent = '';
+                userStopped = false;
+                try { recognition.start(); }
+                catch (e) { console.warn('recognition.start:', e); }
+            }
+        });
+
+        function displayNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < testQuestions.length) {
+                questionEl.textContent = testQuestions[currentQuestionIndex].text;
+                recordBtn.disabled = false;
+                statusEl.textContent = "Нажмите 'Начать ответ'";
+                recognitionResultEl.textContent = '';
+            } else {
+                finishInterview();
+            }
+        }
+
+        function displayResult(transcript, evaluation) {
+            const li = document.createElement('li');
+            li.classList.add('result-item');
+
+            const p1 = document.createElement('p');
+            const s1 = document.createElement('strong');
+            s1.textContent = 'Вопрос:';
+            p1.appendChild(s1);
+            p1.appendChild(document.createTextNode(' ' + testQuestions[currentQuestionIndex].text));
+
+            const p2 = document.createElement('p');
+            const s2 = document.createElement('strong');
+            s2.textContent = 'Распознанный ответ:';
+            p2.appendChild(s2);
+            p2.appendChild(document.createTextNode(' ' + transcript));
+
+            const p3 = document.createElement('p');
+            const sp = document.createElement('span');
+            sp.className = evaluation.ok ? 'evaluation-correct' : 'evaluation-incorrect';
+            sp.textContent = evaluation.text;
+            p3.appendChild(sp);
+
+            li.append(p1, p2, p3);
+            resultsList.appendChild(li);
+        }
+
+        async function finishInterview() {
+            const passed = correctAnswersCount >= passingThreshold;
+            resultTitleEl.textContent = passed ? 'Поздравляем, скрининг пройден!' : 'К сожалению, скрининг не пройден.';
+            resultTextEl.textContent = `Вы набрали ${correctAnswersCount} из ${testQuestions.length} правильных ответов.`;
+
+            const shouldShowSaveButton = passed || saveCondition === 'all';
+            saveBtn.style.display = shouldShowSaveButton ? 'inline-flex' : 'none';
+
+            showScreen('resultsScreen');
+
+            const blob = await stopRecordingAndCamera();
+            finalVideoBlob = blob;
+            if (shouldShowSaveButton && (!finalVideoBlob || finalVideoBlob.size === 0)) {
+                saveBtn.textContent = 'Ошибка записи';
+                saveBtn.disabled = true;
+            }
+
+            saveHistory({
+                date: new Date(),
+                outcome: passed ? 'Пройден' : 'Не пройден',
+                score: `${correctAnswersCount} / ${testQuestions.length}`
+            });
+        }
+
+        function saveHistory(result) {
+            interviewHistory.unshift(result);
+            historySection.style.display = 'block';
+            renderHistoryTable();
+        }
+
+        function renderHistoryTable() {
+            historyTableBody.innerHTML = '';
+            if (interviewHistory.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 3;
+                td.style.textAlign = 'center';
+                td.style.color = 'var(--text-muted)';
+                td.textContent = 'История пока пуста.';
+                tr.appendChild(td);
+                historyTableBody.appendChild(tr);
+                return;
+            }
+            interviewHistory.forEach(item => {
+                const tr = document.createElement('tr');
+                const td1 = document.createElement('td');
+                td1.textContent = new Date(item.date).toLocaleString('ru-RU');
+                const td2 = document.createElement('td');
+                td2.className = item.outcome === 'Пройден' ? 'evaluation-correct' : 'evaluation-incorrect';
+                td2.textContent = item.outcome;
+                const td3 = document.createElement('td');
+                td3.textContent = item.score;
+                tr.append(td1, td2, td3);
+                historyTableBody.appendChild(tr);
+            });
+        }
+
+        // ============================================================
+        // СОХРАНЕНИЕ ЗАПИСИ
+        // ============================================================
+        saveBtn.addEventListener('click', () => {
+            if (!finalVideoBlob) {
+                alert('Видеофайл еще не готов или запись не удалась.');
+                return;
+            }
+            const ext = finalVideoBlob.type.includes('mp4') ? 'mp4' : 'webm';
+            const url = URL.createObjectURL(finalVideoBlob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+            a.download = `interview_recording_${timestamp}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Сохранено!';
+
+            setTimeout(() => { resetApp(); }, 2000);
+        });
+
+        // ============================================================
+        // ПОЛНЫЙ СБРОС
+        // ============================================================
+        function resetApp() {
+            testQuestions = [];
+            renderConstructorList();
+            thresholdInput.value = 1;
+            document.querySelector('input[name="saveCondition"][value="successful"]').checked = true;
+            questionInput.value = '';
+            correctAnswerInput.value = '';
+            introVideoInput.value = '';
+
+            resetInterviewState();
+
+            checkDeviceBtn.style.display = 'inline-flex';
+            startBtn.style.display = 'none';
+            deviceCheckStatus.textContent = '';
+            deviceCheckStatus.className = '';
+
+            if (uploadedIntroVideoURL) {
+                URL.revokeObjectURL(uploadedIntroVideoURL);
+                uploadedIntroVideoURL = null;
+            }
+            uploadedVideoContainer.style.display = 'none';
+            uploadedVideo.removeAttribute('src');
+
+            historySection.style.display = 'none';
+
+            stopStream();
+
+            showScreen('instructionsScreen');
+        }
+
+        restartBtn.addEventListener('click', resetApp);
+
+        // ============================================================
+        // СТАРТ
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            showScreen('instructionsScreen');
+            renderConstructorList();
+        });
+
+        window.addEventListener('beforeunload', stopStream);
+    </script>
+</body>
+</html>
